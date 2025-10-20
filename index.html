@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wizard101 News</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500&display=swap" rel="stylesheet">
+<style>
+/* BODY & BACKGROUND */
+body {
+  font-family: 'Cinzel', serif;
+  background: #1a1a2e;
+  color: #fff;
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
+
+/* HEADER */
+header {
+  background: linear-gradient(90deg, #4b0082, #800080);
+  text-align: center;
+  padding: 20px;
+  font-size: 2rem;
+  font-weight: bold;
+  position: relative;
+}
+
+/* LATEST ARTICLE BAR */
+#latestBar {
+  width: 100%;
+  background: linear-gradient(90deg, #ff7f50, #8a2be2);
+  color: white;
+  text-align: center;
+  font-weight: bold;
+  font-size: 1.2rem;
+  padding: 10px 0;
+  cursor: pointer;
+  overflow: hidden;
+  position: relative;
+  margin-top: 10px;
+}
+
+#latestText {
+  display: inline-block;
+  white-space: nowrap;
+  position: relative;
+  animation: slide 10s linear infinite;
+  padding-left: 100%;
+}
+
+@keyframes slide {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+#latestBar:hover #latestText {
+  animation-play-state: paused;
+}
+
+/* BUTTONS */
+#addArticleBtn {
+  background: #ff8c00;
+  color: white;
+  border: none;
+  padding: 10px 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: 'Cinzel', serif;
+  transition: all 0.3s ease;
+  margin: 20px auto;
+  display: block;
+}
+
+#addArticleBtn:hover { background: #ffa500; }
+
+/* ARTICLE FORM */
+#articleForm {
+  display:none; 
+  margin: 20px auto; 
+  padding: 20px;
+  background: #2c2c54;
+  border-radius: 12px; 
+  max-width: 700px;
+}
+
+input, textarea {
+  width: 100%; 
+  margin-top: 8px; 
+  margin-bottom: 12px;
+  border-radius: 8px; 
+  border: 1px solid #ff8c00; 
+  padding: 8px;
+  font-family: 'Georgia', serif;
+}
+
+#submitArticle {
+  background: #ff8c00; 
+  color: white; 
+  border: none; 
+  padding: 10px 18px;
+  border-radius: 8px; 
+  cursor: pointer; 
+  font-family: 'Cinzel', serif;
+}
+
+#submitArticle:hover { background: #ffa500; }
+
+/* ARTICLES CONTAINER */
+#articlesContainer {
+  max-width: 900px; 
+  margin: 30px auto;
+  padding: 2rem;
+  position: relative;
+}
+
+.article {
+  background: #2c2c54;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 25px;
+  transition: border 0.3s, box-shadow 0.3s;
+  position: relative;
+}
+
+.article:hover {
+  border: 2px solid #ffae42;
+  box-shadow: 0 0 15px rgba(255,174,66,0.7);
+}
+
+.article img {
+  max-width: 100%;
+  border-radius: 8px;
+  margin-top: 10px;
+}
+
+/* COMMENTS */
+.commentInput, .commentBtn { margin-top: 5px; }
+.commentList div {
+  background: #ffef9f; /* ζεστό χρυσο-κίτρινο */
+  color: #1a0033;
+  margin: 3px 0; 
+  padding: 6px; 
+  border-radius: 6px;
+  box-shadow: 0 0 6px rgba(255,215,0,0.6);
+}
+
+/* SPARKLES ON SIDES */
+.sparkle {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  background: radial-gradient(circle, #ffd700 0%, transparent 70%);
+  border-radius: 50%;
+  animation: sparkleFall linear infinite;
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+@keyframes sparkleFall {
+  0% { transform: translateY(0) scale(1); opacity:1; }
+  100% { transform: translateY(100vh) scale(0.5); opacity:0; }
+}
+</style>
+</head>
+<body>
+<header>🪄 Wizard101 News</header>
+
+<div id="latestBar">
+  <span id="latestText">Click here to check the latest article!</span>
+</div>
+
+<button id="addArticleBtn">Add Article</button>
+
+<div id="articleForm">
+  <input type="text" id="title" placeholder="Title">
+  <textarea id="content" placeholder="Content"></textarea>
+  <input type="text" id="imageURL" placeholder="Image URL (optional)">
+  <button id="submitArticle">Submit</button>
+</div>
+
+<div id="articlesContainer"></div>
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyDa-gI1uldzTVNEfP-oaeqA5UrN05vBNbM",
+  authDomain: "wizard101-news.firebaseapp.com",
+  projectId: "wizard101-news",
+  storageBucket: "wizard101-news.firebasestorage.app",
+  messagingSenderId: "870802570987",
+  appId: "1:870802570987:web:8b0280c0196e24cbd6c8ae",
+  measurementId: "G-7112WE14PZ"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+// Show/hide article form
+const addBtn = document.getElementById("addArticleBtn");
+const form = document.getElementById("articleForm");
+addBtn.addEventListener("click", () => {
+  form.style.display = form.style.display === "none" ? "block" : "none";
+});
+
+// Submit article
+document.getElementById("submitArticle").addEventListener("click", async () => {
+  const title = document.getElementById("title").value;
+  const content = document.getElementById("content").value;
+  const imageURL = document.getElementById("imageURL").value;
+  if (!title || !content) { alert("Enter title and content!"); return; }
+
+  await db.collection("articles").add({
+    title, content, imageURL,
+    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+  });
+
+  document.getElementById("title").value = "";
+  document.getElementById("content").value = "";
+  document.getElementById("imageURL").value = "";
+  form.style.display = "none";
+});
+
+// Display articles
+db.collection("articles").orderBy("timestamp","desc").onSnapshot(snapshot => {
+  const container = document.getElementById("articlesContainer");
+  container.innerHTML = "";
+  snapshot.forEach(doc => {
+    const data = doc.data();
+    const articleDiv = document.createElement("div");
+    articleDiv.className = "article";
+    articleDiv.dataset.id = doc.id;
+    articleDiv.innerHTML = `
+      <h3>${data.title}</h3>
+      <p>${data.content}</p>
+      ${data.imageURL ? `<img src="${data.imageURL}">` : ""}
+      <div class="comments">
+        <input type="text" placeholder="Write comment..." class="commentInput">
+        <button class="commentBtn">Post</button>
+        <div class="commentList"></div>
+      </div>
+    `;
+    const commentBtn = articleDiv.querySelector(".commentBtn");
+    const commentInput = articleDiv.querySelector(".commentInput");
+    const commentList = articleDiv.querySelector(".commentList");
+
+    commentBtn.addEventListener("click", async () => {
+      const text = commentInput.value;
+      if (!text) return;
+      await db.collection("articles").doc(doc.id).collection("comments")
+        .add({ text, timestamp: firebase.firestore.FieldValue.serverTimestamp() });
+      commentInput.value = "";
+    });
+
+    db.collection("articles").doc(doc.id).collection("comments")
+      .orderBy("timestamp","asc").onSnapshot(cSnap => {
+        commentList.innerHTML = "";
+        cSnap.forEach(c => {
+          const cDiv = document.createElement("div");
+          cDiv.textContent = c.data().text;
+          commentList.appendChild(cDiv);
+        });
+      });
+
+    container.appendChild(articleDiv);
+  });
+});
+
+// Latest article bar click
+document.getElementById("latestBar").addEventListener("click", async () => {
+  const snapshot = await db.collection("articles").orderBy("timestamp","desc").limit(1).get();
+  if (!snapshot.empty) {
+    const latestDoc = snapshot.docs[0];
+    const latestDiv = document.querySelector(`[data-id='${latestDoc.id}']`);
+    if (latestDiv) latestDiv.scrollIntoView({behavior: "smooth", block: "start"});
+  }
+});
+
+// Sparkles only sides, περισσότερα και πιο λαμπερά
+function createSparkle() {
+  const sparkle = document.createElement('div');
+  sparkle.className = 'sparkle';
+  sparkle.style.left = Math.random() < 0.5 ? Math.random()*50+'px' : window.innerWidth - (Math.random()*50+10)+'px';
+  sparkle.style.top = '-10px';
+  sparkle.style.width = sparkle.style.height = (4 + Math.random()*6) + 'px';
+  sparkle.style.animationDuration = 2 + Math.random()*2 + 's';
+  document.body.appendChild(sparkle);
+  setTimeout(()=>sparkle.remove(),6000);
+}
+setInterval(createSparkle,100); // περισσότερα sparkles
+</script>
+</body>
+</html>
